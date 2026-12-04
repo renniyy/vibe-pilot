@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/renniyy/vibe-pilot/main/docs/config.schema.json",
+  "title": "vibe-pilot repo configuration",
+  "description": "Optional per-repository defaults for the vibe-pilot CLI. Place as vibe-pilot.config.json in the repository root. CLI flags always override these values.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "profile": {
+      "type": "string",
+      "enum": ["conservative", "balanced", "aggressive"],
+      "description": "Default pruning profile. Default: balanced.",
+      "default": "balanced"
+    },
+    "hotDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650,
+      "description": "Hotspot window in days. Default: profile value (balanced: 30)."
+    },
+    "focus": {
+      "type": ["string", "null"],
+      "description": "Default focus terms, e.g. \"auth token refresh\". Used by `context` and by `focus` when no terms are passed on the command line."
+    }
+  }
+}

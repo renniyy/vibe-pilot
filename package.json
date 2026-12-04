@@ -1,0 +1,55 @@
+{
+  "name": "vibe-pilot",
+  "version": "0.2.1",
+  "description": "Context optimizer for AI engineers: prunes boilerplate, compresses dependency trees, and ships a focused .context/ brief before you feed your codebase to Cursor, Claude Code, or Windsurf.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "vibe-pilot": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/tests/*.test.js",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude-code",
+    "cursor",
+    "windsurf",
+    "context-engineering",
+    "token-optimization",
+    "ai-coding",
+    "code-analysis",
+    "dead-code"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/renniyy/vibe-pilot.git"
+  },
+  "homepage": "https://github.com/renniyy/vibe-pilot#readme",
+  "bugs": {
+    "url": "https://github.com/renniyy/vibe-pilot/issues"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "commander": "^12.1.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

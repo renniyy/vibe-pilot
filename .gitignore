@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-test/
+coverage/
+skills/
+.env
+.env.*
+.vibe-pilot/
+.context/
+repos/
+*.log
+.DS_Store
