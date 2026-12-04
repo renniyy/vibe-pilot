@@ -10,3 +10,8 @@ skills/
 repos/
 *.log
 .DS_Store
+
+# sandbox workspace dirs (agent environment, not part of the package)
+tool-results/
+download/
+upload/

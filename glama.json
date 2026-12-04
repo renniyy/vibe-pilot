@@ -1,0 +1,32 @@
+{
+  "$schema": "https://glama.ai/mcp/schemas/server.json",
+  "maintainers": ["renniyy"],
+  "name": "vibe-pilot",
+  "description": "Context optimizer for AI engineers: scans a repo, builds the JS/TS + Python import graph, reads git hotspots, and writes a compact .context/ brief (PROJECT.md, tree.txt, files.json, manifest.json) that Cursor, Claude Code, and Windsurf read before the codebase. CLI + stdio MCP server in one npm package.",
+  "type": "mcp_server",
+  "status": "beta",
+  "framework": "TypeScript, @modelcontextprotocol/sdk",
+  "tools": 4,
+  "transport": ["stdio"],
+  "keywords": [
+    "context-engineering",
+    "token-optimization",
+    "code-analysis",
+    "dead-code",
+    "import-graph",
+    "mcp-server",
+    "claude-code",
+    "cursor",
+    "windsurf"
+  ],
+  "features": {
+    "context_brief": {
+      "enabled": true,
+      "artifacts": ["PROJECT.md", "tree.txt", "files.json", "manifest.json"]
+    },
+    "safe_by_default": {
+      "enabled": true,
+      "note": "Brief is metadata-only (no file contents embedded); writes are opt-in and confined to .context/"
+    }
+  }
+}

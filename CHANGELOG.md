@@ -4,6 +4,41 @@ All notable changes to vibe-pilot are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] — 2026-12-04
+
+### Added
+
+- **MCP Registry metadata**: `server.json` at the repo root, written against
+  the official 2025-12-11 registry schema requirements (verified by fetching
+  it): reverse-DNS name `io.github.renniyy/vibe-pilot`, description capped at
+  100 chars, exact versions (ranges are rejected), npm package entry with
+  camelCase `registryType` + `identifier` + required `transport`.
+  `package.json` gained `mcpName` matching it. `tests/launch.test.ts`
+  enforces all of this so a registry-incompatible state cannot ship.
+- **`glama.json`** (Glama directory) and **`Dockerfile`** + `.dockerignore`
+  (Glama one-click host, Docker MCP Catalog): multi-stage build, non-root
+  user, stdio entrypoint.
+- **Publish workflow**: `.github/workflows/publish.yml` publishes to npm on
+  `v*` tags — install, build, test, then `npm publish --access public
+  --provenance` with the `NPM_TOKEN` secret. No credentials in the tree
+  (`.npmrc` references `${NPM_TOKEN}` only).
+- **`PUBLISHING.md`**: the launch runbook — release procedure, MCP Registry
+  submission, directory tracker, review-pack requirements, launch copy,
+  30-day plan, and an honest baseline for expectations.
+- **README**: host configs for VS Code and Cline alongside Claude Code,
+  Cursor, Windsurf; spec-era status (2026-07-28 target era, initialize-era
+  wire today, Inspector 2.17.0); demo graphic above the fold.
+
+### Changed
+
+- **Tool descriptions describe, never instruct** (registry/host convention):
+  the instructive "use this first…" sentences were removed from
+  `vibe_pilot_scan` and `focus`; `openWorldHint: false` is now set
+  deliberately on all four tools.
+- **SDK pin tightened**: `@modelcontextprotocol/sdk` `^1.32.2` → `~1.32.2`.
+  The upper bound is deliberate — a 2.x on npm (stateless-core era) must be
+  an explicit, smoke-tested upgrade, not a drive-by.
+
 ## [0.2.1] — 2026-12-04
 
 ### Changed

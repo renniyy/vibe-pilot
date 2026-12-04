@@ -74,7 +74,7 @@ export function buildServer(): McpServer {
     {
       title: 'Scan repository',
       description:
-        'Scan a repository and report file classes, token cost, entry points, import-graph stats, git hotspots and cold (dead-code) files. Read-only; nothing is written. Use this first to understand a repo before requesting a .context/ brief.',
+        'Scan a repository and report file classes, token cost, entry points, import-graph stats, git hotspots and cold (dead-code) files. Read-only; nothing is written. Token estimates are chars/4 (code) / chars/3 (dense formats) heuristics, not tokenizer output.',
       inputSchema: {
         root: z
           .string()
@@ -101,7 +101,7 @@ export function buildServer(): McpServer {
         ),
         scanMs: z.number(),
       },
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     async ({ root, profile, hot_days }) => {
       try {
@@ -194,7 +194,7 @@ export function buildServer(): McpServer {
         reductionPct: z.number(),
         focus: z.array(z.string()).nullable(),
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ root, profile, focus, hot_days, write, out_dir }) => {
       try {
@@ -237,7 +237,7 @@ export function buildServer(): McpServer {
     {
       title: 'Rank files around a topic',
       description:
-        'Rank repository files around a topic: path matches get full score, one-hop import-graph neighbors inherit half. Read-only. Use this to pick files for a task before generating a full .context/ brief.',
+        'Rank repository files around a topic: path matches score 100, one-hop import-graph neighbors inherit half (50). Read-only; runs the import graph but no git analysis.',
       inputSchema: {
         root: z.string().optional().describe('Repo path. Defaults to cwd.'),
         query: z.string().describe('Topic terms, e.g. "scanner gitignore".'),
@@ -247,7 +247,7 @@ export function buildServer(): McpServer {
         terms: z.array(z.string()),
         results: z.array(z.object({ path: z.string(), score: z.number() })),
       },
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ root, query, limit }) => {
       try {
@@ -295,7 +295,7 @@ export function buildServer(): McpServer {
           }),
         ),
       },
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ root, class: fileClass, limit }) => {
       try {

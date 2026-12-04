@@ -5,11 +5,13 @@
 [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D18.17-green)](./package.json)
 
-**The context optimizer for AI engineers.** Prunes boilerplate, compresses the dependency tree, and generates a focused `.context/` brief — *before* you feed your codebase to Cursor, Claude Code, or Windsurf.
+**The context optimizer for AI engineers.** vibe-pilot prunes a repo to a focused `.context/` brief first, so Cursor, Claude Code, and Windsurf start from the 0.3% that matters — without ingesting your whole repository.
 
 ```
 300.6M raw tokens  →  877k brief tokens  (−99.7%)     measured across 21 real repos
 ```
+
+![vibe-pilot demo — scan, context, focus](docs/demo.svg)
 
 ## The problem
 
@@ -122,6 +124,7 @@ One binary, four tools: `vibe_pilot_scan`, `get_context`, `focus`, `list_files`.
 - **Structured output**: every tool returns validated `structuredContent` (JSON, per the MCP structured-output feature) *plus* readable text, so both agents and programs can consume results.
 - **Safe by default**: `get_context` previews without writing; it only touches `.context/` when you pass `write: true`. The other three tools are read-only.
 - **Bounded**: results truncate at ~24k characters; `limit` caps list sizes.
+- **Spec era**: targets MCP 2026-07-28; the pinned SDK (`~1.32.x`) serves the initialize-era wire every host speaks today, with structured output (2025-06-18). The stateless core lands with SDK v2, and the next spec lands late March 2027. Test with MCP Inspector ≥ 1.0.3 — current is 2.17.0.
 - Diagnostics go to stderr — stdout stays a clean JSON-RPC stream.
 
 **Claude Code**
@@ -146,6 +149,24 @@ or in `.mcp.json` / `claude_desktop_config.json`:
 **Cursor** — `~/.cursor/mcp.json`, same JSON block as above.
 
 **Windsurf** — `~/.codeium/windsurf/mcp_config.json`, same JSON block as above.
+
+**VS Code** — `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "vibe-pilot": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "vibe-pilot", "mcp"]
+    }
+  }
+}
+```
+
+**Cline** — `cline_mcp_settings.json`, same `mcpServers` JSON block as Claude Code.
+
+**ChatGPT connectors** need a remote (HTTPS) endpoint; vibe-pilot is stdio-only today — the remote transport is on the roadmap below.
 
 Then ask your agent things like *"scan this repo and tell me where the dead code is"* or *"get the context brief for the payment module"* and it will call vibe-pilot itself.
 
@@ -190,13 +211,14 @@ vibe-pilot runs locally over stdio, makes **no network calls**, and embeds **no 
 git clone https://github.com/renniyy/vibe-pilot && cd vibe-pilot
 npm install
 npm run build
-npm test      # 43 tests in 7 suites, incl. MCP protocol round-trips
+npm test      # 47 tests in 8 suites, incl. MCP protocol round-trips and launch-metadata checks
 ```
 
 Project conventions, architecture notes and troubleshooting live in [AGENTS.md](AGENTS.md).
 
 ## Roadmap
 
+- **v0.3** — remote (Streamable HTTP) transport, which unlocks the ChatGPT and Claude connector directories and MCP Registry remote listing (Server Card).
 - **v0.2.x** — Go and Rust import graphs; GitHub Action that commits a refreshed `.context/` on PRs; per-workspace profiles for monorepos.
 - **ideas** — `--watch` mode; blame-weighted focus; docstring extraction into PROJECT.md; `get_context` streaming for huge monorepos.
 
