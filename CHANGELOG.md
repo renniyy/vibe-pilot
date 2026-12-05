@@ -4,6 +4,45 @@ All notable changes to vibe-pilot are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] — 2026-12-05
+
+### Security
+
+- **`out_dir` write containment is now enforced in code, not just documented.**
+  `buildContext()` (the single write choke point used by both the CLI `--out`
+  and the MCP `get_context` `out_dir` argument) rejects output directories
+  that escape the repository root, point at the repo root itself, live under
+  `.git`, or are reached through a symlink — before a single byte is written.
+  Previously an `out_dir` like `../../elsewhere` or an absolute path outside
+  the repo would have been honored, contradicting the documented
+  "writes only inside the repo" guarantee. New regression tests in
+  `tests/security.test.ts` cover traversal, absolute-path, `.git`,
+  symlink-redirection and root-itself cases.
+- A post-`mkdir` `realpath` check catches symlinked path *segments*
+  (e.g. `out_dir` = `link/.context` where `link` points outside the repo).
+
+### Breaking (MCP tool surface)
+
+- **`vibe_pilot_scan` renamed to `scan`.** One of the four tools carried a
+  redundant server prefix while the other three did not; hosts already
+  namespace tools by server, so the prefix bought nothing. Renamed now, at
+  0.x, because tool names are effectively permanent once hosts and users
+  depend on them. The set is now `scan`, `get_context`, `focus`,
+  `list_files`. If you scripted against `vibe_pilot_scan`, rename the call.
+- `scan` now advertises `idempotentHint: true` (it is read-only and
+  retry-safe; the previous `false` was wrong).
+
+### Changed
+
+- **The README benchmark table now reports real, reproducible measurements.**
+  The 0.2.1 table presented estimated numbers as measured results with no
+  script or data behind them. It is replaced by `scripts/benchmark.mjs`
+  (committed) plus numbers actually produced by that script on shallow
+  clones, with the measurement date and machine class stated. Rerun it with
+  `node scripts/benchmark.mjs --help`.
+- `docs/` (config schema, demo graphic) now ships in the npm tarball so the
+  README's relative links resolve in the published package, not just on GitHub.
+
 ## [0.2.2] — 2026-12-04
 
 ### Added

@@ -25,9 +25,14 @@ vulnerabilities.
 2. **Writes are opt-in and confined.** The MCP `get_context` tool is
    preview-only by default; `write: true` writes exactly the four artifacts
    into `.context/` (or `out_dir`), and regeneration never deletes unrelated
-   files in that directory. All other tools are read-only. The CLI `context`
-   command writes because running it is explicit user intent, and `--no-write`
-   previews.
+   files in that directory. All writes flow through one choke point
+   (`writeArtifacts()` in `src/core/context.ts`), which rejects an output
+   directory that escapes the repository root, points at the root itself,
+   sits under `.git`, or is reached through a symlink — checked both before
+   `mkdir` (path + lstat) and after it (realpath containment), so no caller
+   (CLI `--out`, MCP `out_dir`) can bypass the guarantee. All other tools are
+   read-only. The CLI `context` command writes because running it is
+   explicit user intent, and `--no-write` previews.
 3. **No shell, no injection.** The only subprocess is `git log` with a fixed
    argument array (`execFileSync`, no shell). Paths are never interpolated
    into commands.

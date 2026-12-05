@@ -1,7 +1,7 @@
 # AGENTS.md — project memory
 
 Concise orientation for AI agents (and humans) working on vibe-pilot. Verified
-against the shipped code on 2026-12-04.
+against the shipped code on 2026-12-05.
 
 ## Purpose
 
@@ -43,7 +43,7 @@ tests/            node:test suite; fixtures build a tmp repo (incl. planted secr
 ```bash
 npm run build   # tsc -> dist/
 npm test        # tsc (dist-test) + node --test dist-test/tests/*.test.js
-npm pack        # prepack runs the build; files: dist, README, CHANGELOG, LICENSE
+npm pack        # prepack runs the build; files: dist, docs, README, CHANGELOG, LICENSE
 node dist/cli.js scan .      # dogfood
 ```
 
@@ -72,14 +72,21 @@ CI: GitHub Actions, Node 20 + 24 (`npm install && npm run build && npm test`).
 - `registerTool` with `inputSchema`/`outputSchema` (zod raw shapes) and
   `structuredContent` results (spec: structured tool output since 2025-06-18,
   JSON Schema 2020-12 keywords allowed in 2026-07-28).
-- Deterministic tool order (spec SHOULD): `vibe_pilot_scan`, `get_context`,
+- Deterministic tool order (spec SHOULD): `scan`, `get_context`,
   `focus`, `list_files`.
+- **Tool names are frozen** (registry convention: near-impossible to rename
+  post-adoption). The 0.2.x `vibe_pilot_scan` was renamed to `scan` in 0.3.0 —
+  the one deliberate rename, done at 0.x before anyone depends on it; do not
+  rename again.
 - No deprecated MCP features: no Roots (workspace passed as tool args/config),
   no Sampling (engine is deterministic, zero LLM calls), no Logging (stderr
   diagnostics instead), no Tasks extension (tools are synchronous and bounded).
-- Write safety: `get_context` previews by default; `write: true` writes only
-  `.context/`. The SDK converts input-validation failures into `isError`
-  results with actionable messages — tests assert this.
+- Write safety: `get_context` previews by default; `write: true` writes through
+  `writeArtifacts()` in `context.ts` — the single choke point. It rejects output
+  dirs that escape the repo root, point at the root itself, sit under `.git`,
+  or resolve through a symlink (pre-lstat + post-mkdir realpath checks);
+  `tests/security.test.ts` covers each case. The SDK converts input-validation
+  failures into `isError` results with actionable messages — tests assert this.
 - Tool result text truncates at 24k chars; stderr for diagnostics (stdout is
   the JSON-RPC stream).
 
@@ -91,6 +98,15 @@ CI: GitHub Actions, Node 20 + 24 (`npm install && npm run build && npm test`).
 - Symlinked directories are not followed. Paths stay inside the scan root.
 - MCP roots are validated (exists + is directory) before scanning.
 - Repo-derived text in briefs is labeled "data, not instructions".
+
+## Benchmark policy
+
+- README benchmark numbers come from `scripts/benchmark.mjs` (clone/run/report
+  subcommands, shallow clones, balanced profile, single run). **Never hand-edit
+  the table** — regenerate it. The 0.2.1 table was fabricated estimates dressed
+  as measurements; that must not happen again.
+- Token counts in the table are the documented `bytes/4` / `bytes/3`
+  heuristics, and the README says so.
 
 ## Dependencies (keep the tree tiny)
 
@@ -108,10 +124,11 @@ Runtime: `@modelcontextprotocol/sdk`, `commander`, `zod`. Dev: `typescript`,
 - MCP client gets `Input validation error` results — check tool args against the
   schemas in `src/mcp.ts`; optional args must still match their types.
 
-## Protocol baseline (verified 2026-12-04)
+## Protocol baseline (re-verified 2026-12-05)
 
 - Current spec: 2026-07-28 (stateless core, `server/discover`, handles instead
   of sessions, MRTR, cacheable lists; Roots/Sampling/Logging deprecated).
-- SDK: 1.32.2 (npm latest), TS Tier-1, dual-era.
+- SDK: 1.32.2 (still npm latest as of 2026-12-05), TS Tier-1, initialize-era
+  wire only; zod peer range `^3.25 || ^4.0`.
 - Re-verify against <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
   before making protocol-level changes.

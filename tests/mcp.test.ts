@@ -24,18 +24,18 @@ test('tools/list exposes the four tools in deterministic order', async () => {
   const res = await client.listTools();
   assert.deepEqual(
     res.tools.map((t) => t.name),
-    ['vibe_pilot_scan', 'get_context', 'focus', 'list_files'],
+    ['scan', 'get_context', 'focus', 'list_files'],
   );
   for (const t of res.tools) {
     assert.ok(t.description && t.description.length > 20, `${t.name} needs a description`);
   }
 });
 
-test('vibe_pilot_scan returns validated structured content', async () => {
+test('scan returns validated structured content', async () => {
   const root = buildSampleRepo();
   const client = await connect();
   const res = (await client.callTool({
-    name: 'vibe_pilot_scan',
+    name: 'scan',
     arguments: { root },
   })) as unknown as AnyResult;
 
@@ -113,7 +113,7 @@ test('list_files filters by class and paginates', async () => {
 test('errors are actionable: nonexistent root and not-a-directory', async () => {
   const client = await connect();
   const missing = (await client.callTool({
-    name: 'vibe_pilot_scan',
+    name: 'scan',
     arguments: { root: '/nonexistent/path/xyz' },
   })) as unknown as AnyResult;
   assert.ok(missing.isError, 'missing root must return isError');
@@ -179,7 +179,7 @@ test('end-to-end: stdio transport answers the legacy JSON-RPC handshake', async 
     result?: { tools?: { name: string; outputSchema?: unknown }[] };
   };
   assert.deepEqual(list.result?.tools?.map((t) => t.name), [
-    'vibe_pilot_scan',
+    'scan',
     'get_context',
     'focus',
     'list_files',

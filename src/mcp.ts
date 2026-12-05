@@ -70,7 +70,7 @@ export function buildServer(): McpServer {
   const server = new McpServer({ name: 'vibe-pilot', version: VERSION });
 
   server.registerTool(
-    'vibe_pilot_scan',
+    'scan',
     {
       title: 'Scan repository',
       description:
@@ -101,7 +101,7 @@ export function buildServer(): McpServer {
         ),
         scanMs: z.number(),
       },
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ root, profile, hot_days }) => {
       try {
@@ -168,7 +168,7 @@ export function buildServer(): McpServer {
     {
       title: 'Generate .context brief',
       description:
-        'Build the focused .context/ briefing package (PROJECT.md, tree.txt, files.json, manifest.json) for a repository and return PROJECT.md plus key stats. Read-only by default: nothing is written unless write=true is passed, which creates or refreshes only the .context/ directory inside the repository. Token estimates are chars/4 (code) or chars/3 (dense formats) heuristics, not tokenizer output.',
+        'Build the focused .context/ briefing package (PROJECT.md, tree.txt, files.json, manifest.json) for a repository and return PROJECT.md plus key stats. Read-only by default: nothing is written unless write=true is passed, which creates or refreshes the four artifacts. The output directory (default <root>/.context) must resolve inside the repository root and is never followed through symlinks. Token estimates are chars/4 (code) or chars/3 (dense formats) heuristics, not tokenizer output.',
       inputSchema: {
         root: z.string().optional().describe('Repo path. Defaults to cwd.'),
         profile: profileEnum,
@@ -181,7 +181,7 @@ export function buildServer(): McpServer {
         out_dir: z
           .string()
           .optional()
-          .describe('Output directory (absolute, or relative to the repo root). Default: <root>/.context. Only used when write=true.'),
+          .describe('Output directory (absolute, or relative to the repo root). Default: <root>/.context. Must resolve inside the repo root; symlinked targets are rejected. Only used when write=true.'),
       },
       outputSchema: {
         root: z.string(),

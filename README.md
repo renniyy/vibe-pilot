@@ -5,10 +5,10 @@
 [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D18.17-green)](./package.json)
 
-**The context optimizer for AI engineers.** vibe-pilot prunes a repo to a focused `.context/` brief first, so Cursor, Claude Code, and Windsurf start from the 0.3% that matters — without ingesting your whole repository.
+vibe-pilot scans a repository and writes a compact `.context/` brief of it before you hand the repo to Cursor, Claude Code, or Windsurf. The brief is metadata only — entry points, import graph, git hotspots, a tiered file index — and it usually costs under 1% of the raw text: 312M tokens of raw repo text came back as an 881k-token brief across 21 well-known repositories (measured 5 Dec 2026, see [Benchmark](#benchmark)). No lockfiles, no fixtures, no `node_modules`.
 
 ```
-300.6M raw tokens  →  877k brief tokens  (−99.7%)     measured across 21 real repos
+312.0M raw tokens  →  881.4k brief tokens  (−99.7%)     measured across 21 real repos
 ```
 
 ![vibe-pilot demo — scan, context, focus](docs/demo.svg)
@@ -17,9 +17,9 @@
 
 Modern agents are context-limited and context-expensive. Drop a real repository into Cursor or Claude Code and you get:
 
-- **token burn** — lockfiles, snapshots, fixtures, and vendored code you pay for on every turn;
-- **noise** — 128k files across 21 popular repos average **14M tokens** of raw text, while the task usually touches 20–50 files;
-- **no priorities** — the agent can't tell the file you edited yesterday from a 3-year-old fixture.
+- lockfiles, snapshots, fixtures, and vendored code that you pay for again on every turn;
+- 133k files averaging ~14.9M tokens of raw text per repo, while the task usually touches 20–50 files;
+- no way to tell the file you edited yesterday from a three-year-old fixture.
 
 vibe-pilot fixes the input, not the model: it scans your repo, builds the JS/TS + Python import graph, reads git hotspots, and emits a compact `.context/` package your agent reads first.
 
@@ -119,10 +119,10 @@ Optional repo-level defaults in `vibe-pilot.config.json` (create one with `vibe-
 
 ## Use it as an MCP server
 
-One binary, four tools: `vibe_pilot_scan`, `get_context`, `focus`, `list_files`.
+One binary, four tools: `scan`, `get_context`, `focus`, `list_files`.
 
 - **Structured output**: every tool returns validated `structuredContent` (JSON, per the MCP structured-output feature) *plus* readable text, so both agents and programs can consume results.
-- **Safe by default**: `get_context` previews without writing; it only touches `.context/` when you pass `write: true`. The other three tools are read-only.
+- **Safe by default**: `get_context` previews without writing; it only writes when you pass `write: true`, and only to a directory validated to sit inside the repository (default `.context/`; escapes, `.git` and symlinked targets are rejected). The other three tools are read-only.
 - **Bounded**: results truncate at ~24k characters; `limit` caps list sizes.
 - **Spec era**: targets MCP 2026-07-28; the pinned SDK (`~1.32.x`) serves the initialize-era wire every host speaks today, with structured output (2025-06-18). The stateless core lands with SDK v2, and the next spec lands late March 2027. Test with MCP Inspector ≥ 1.0.3 — current is 2.17.0.
 - Diagnostics go to stderr — stdout stays a clean JSON-RPC stream.
@@ -172,38 +172,38 @@ Then ask your agent things like *"scan this repo and tell me where the dead code
 
 ## Benchmark
 
-21 real repositories, shallow clones, `balanced` profile, single run on a laptop — raw text cost vs. the shipped `.context/` brief.
+Real measurements, taken 5 Dec 2026 on a 2-core Linux CI box (Node 24): shallow clones (`--depth 1`), `balanced` profile, single run, no file writes. Regenerate the table yourself with `node scripts/benchmark.mjs` — it clones, measures and prints; the script is committed so the numbers are reproducible.
 
 | repo | files | raw tokens | brief tokens | reduction | time |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [microsoft/vscode](https://github.com/microsoft/vscode) | 20,795 | 88.2M | 54.2k | −99.9% | 6090ms |
-| [facebook/react](https://github.com/facebook/react) | 7,274 | 10.8M | 49.1k | −99.5% | 764ms |
-| [vercel/next.js](https://github.com/vercel/next.js) | 32,149 | 27.6M | 56.9k | −99.8% | 5663ms |
-| [vuejs/core](https://github.com/vuejs/core) | 704 | 1.7M | 33.3k | −98.1% | 76ms |
-| [angular/angular](https://github.com/angular/angular) | 11,706 | 31.4M | 52.0k | −99.8% | 1364ms |
-| [langfuse/langfuse](https://github.com/langfuse/langfuse) | 8,030 | 16.1M | 51.0k | −99.7% | 1225ms |
-| [prisma/prisma](https://github.com/prisma/prisma) | 12,419 | 25.3M | 52.0k | −99.8% | 2050ms |
-| [vitejs/vite](https://github.com/vitejs/vite) | 2,980 | 4.6M | 54.1k | −98.8% | 280ms |
-| [ant-design/ant-design](https://github.com/ant-design/ant-design) | 5,066 | 15.9M | 54.0k | −99.7% | 436ms |
-| [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) | 563 | 1.5M | 27.5k | −98.2% | 55ms |
-| [axios/axios](https://github.com/axios/axios) | 532 | 1.3M | 20.7k | −98.4% | 33ms |
-| [lodash/lodash](https://github.com/lodash/lodash) | 65 | 554.2k | 3.6k | −99.3% | 9ms |
-| [expressjs/express](https://github.com/expressjs/express) | 216 | 184.0k | 10.4k | −94.3% | 14ms |
-| [electron/electron](https://github.com/electron/electron) | 3,081 | 7.9M | 56.1k | −99.3% | 278ms |
-| [huggingface/transformers](https://github.com/huggingface/transformers) | 6,764 | 25.0M | 56.4k | −99.8% | 1092ms |
-| [langchain-ai/langchain](https://github.com/langchain-ai/langchain) | 3,278 | 12.0M | 57.4k | −99.5% | 474ms |
-| [django/django](https://github.com/django/django) | 7,029 | 12.6M | 50.2k | −99.6% | 519ms |
-| [fastapi/fastapi](https://github.com/fastapi/fastapi) | 3,243 | 9.0M | 58.3k | −99.4% | 137ms |
-| [psf/requests](https://github.com/psf/requests) | 128 | 1.1M | 6.0k | −99.5% | 11ms |
-| [scikit-learn/scikit-learn](https://github.com/scikit-learn/scikit-learn) | 1,869 | 6.3M | 55.2k | −99.1% | 179ms |
-| [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) | 414 | 1.5M | 18.6k | −98.8% | 70ms |
-| **21 repos total** | **128,305** | **300.6M** | **877.1k** | **−99.7%** | 9ms–6.1s (median 280ms) |
+| [microsoft/vscode](https://github.com/microsoft/vscode) | 21,678 | 91.8M | 55.1k | −99.9% | 3237ms |
+| [angular/angular](https://github.com/angular/angular) | 11,721 | 31.5M | 52.5k | −99.8% | 862ms |
+| [prisma/prisma](https://github.com/prisma/prisma) | 14,907 | 31.1M | 53.2k | −99.8% | 1316ms |
+| [vercel/next.js](https://github.com/vercel/next.js) | 32,930 | 27.5M | 56.9k | −99.8% | 2050ms |
+| [huggingface/transformers](https://github.com/huggingface/transformers) | 6,363 | 23.9M | 56.6k | −99.8% | 894ms |
+| [langfuse/langfuse](https://github.com/langfuse/langfuse) | 9,116 | 18.4M | 51.5k | −99.7% | 1006ms |
+| [ant-design/ant-design](https://github.com/ant-design/ant-design) | 5,076 | 15.9M | 53.8k | −99.7% | 305ms |
+| [django/django](https://github.com/django/django) | 7,032 | 12.7M | 50.9k | −99.6% | 370ms |
+| [langchain-ai/langchain](https://github.com/langchain-ai/langchain) | 3,295 | 12.0M | 58.7k | −99.5% | 367ms |
+| [facebook/react](https://github.com/facebook/react) | 7,294 | 10.9M | 49.2k | −99.5% | 499ms |
+| [fastapi/fastapi](https://github.com/fastapi/fastapi) | 3,292 | 9.1M | 53.9k | −99.4% | 122ms |
+| [electron/electron](https://github.com/electron/electron) | 3,031 | 8.0M | 56.4k | −99.3% | 162ms |
+| [scikit-learn/scikit-learn](https://github.com/scikit-learn/scikit-learn) | 1,908 | 6.4M | 55.4k | −99.1% | 185ms |
+| [vitejs/vite](https://github.com/vitejs/vite) | 2,997 | 4.6M | 54.4k | −98.8% | 138ms |
+| [vuejs/core](https://github.com/vuejs/core) | 705 | 1.7M | 33.3k | −98.1% | 82ms |
+| [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) | 468 | 1.6M | 20.8k | −98.7% | 91ms |
+| [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) | 566 | 1.6M | 27.6k | −98.2% | 67ms |
+| [axios/axios](https://github.com/axios/axios) | 535 | 1.3M | 20.9k | −98.4% | 44ms |
+| [psf/requests](https://github.com/psf/requests) | 128 | 1.1M | 6.2k | −99.4% | 19ms |
+| [lodash/lodash](https://github.com/lodash/lodash) | 65 | 554.2k | 3.7k | −99.3% | 13ms |
+| [expressjs/express](https://github.com/expressjs/express) | 216 | 184.0k | 10.3k | −94.4% | 22ms |
+| **21 repos total** | **133,323** | **312.0M** | **881.4k** | **−99.7%** | 13–3237ms |
 
-Token counts are `bytes/4` estimates for code and `bytes/3` for dense formats (JSON/YAML/lockfiles) — a deliberately conservative heuristic, not a tokenizer clone.
+"Time" is the engine pipeline (scan → `git log` → import graph → brief build), not a cold npx start. Shallow clones mean the git pass sees one commit, so hotspot counts are minimal by construction — timing still includes the git call. Token counts are the `bytes/4` and `bytes/3` heuristics, not tokenizer output; treat them as cost estimates, not invoices.
 
 ## Security
 
-vibe-pilot runs locally over stdio, makes **no network calls**, and embeds **no file contents** into the brief (metadata only — so secrets in your tree cannot leak into agent context). Symlinked directories are not followed, and `git` is only ever invoked as `git log` with a fixed argument array. The MCP surface is safe-by-default: only `get_context` with an explicit `write: true` touches the filesystem, and only inside `.context/`. Details: [SECURITY.md](SECURITY.md).
+vibe-pilot runs locally over stdio, makes **no network calls**, and embeds **no file contents** into the brief (metadata only — so secrets in your tree cannot leak into agent context). Symlinked directories are not followed, and `git` is only ever invoked as `git log` with a fixed argument array. The MCP surface is safe-by-default: only `get_context` with an explicit `write: true` touches the filesystem, and the output directory is validated in code — escapes outside the repo, `.git` targets, and symlinked paths are all rejected. Details: [SECURITY.md](SECURITY.md).
 
 ## Development
 
@@ -211,15 +211,15 @@ vibe-pilot runs locally over stdio, makes **no network calls**, and embeds **no 
 git clone https://github.com/renniyy/vibe-pilot && cd vibe-pilot
 npm install
 npm run build
-npm test      # 47 tests in 8 suites, incl. MCP protocol round-trips and launch-metadata checks
+npm test      # 50 tests in 8 suites, incl. MCP protocol round-trips, launch-metadata checks and write-containment regressions
 ```
 
 Project conventions, architecture notes and troubleshooting live in [AGENTS.md](AGENTS.md).
 
 ## Roadmap
 
-- **v0.3** — remote (Streamable HTTP) transport, which unlocks the ChatGPT and Claude connector directories and MCP Registry remote listing (Server Card).
-- **v0.2.x** — Go and Rust import graphs; GitHub Action that commits a refreshed `.context/` on PRs; per-workspace profiles for monorepos.
+- **v0.4** — remote (Streamable HTTP) transport, which unlocks the ChatGPT and Claude connector directories and MCP Registry remote listing (Server Card).
+- **next** — Go and Rust import graphs; GitHub Action that commits a refreshed `.context/` on PRs; per-workspace profiles for monorepos.
 - **ideas** — `--watch` mode; blame-weighted focus; docstring extraction into PROJECT.md; `get_context` streaming for huge monorepos.
 
 ## License

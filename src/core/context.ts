@@ -317,6 +317,49 @@ export interface ContextPackage {
   filesRows: number;
 }
 
+/**
+ * Write the four artifacts into `dir`, enforcing the write-containment
+ * invariant: the output directory must resolve to a real directory inside
+ * `root` (never the root itself, never through `.git`, never via a symlink).
+ * This is the single choke point every interface (CLI `--out`, MCP `out_dir`)
+ * flows through, so the "writes only inside the repo" guarantee cannot be
+ * bypassed by any caller.
+ */
+function writeArtifacts(
+  root: string,
+  dir: string,
+  artifacts: ContextArtifact[],
+): void {
+  const rel = path.relative(root, dir);
+  if (rel === '' || rel === '.' ) {
+    throw new Error(`output directory cannot be the repository root itself: ${dir}`);
+  }
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error(
+      `output directory escapes the repository root: ${dir} (root: ${root}). ` +
+        'Pass an empty out_dir for the default <root>/.context.',
+    );
+  }
+  const segments = rel.split(path.sep);
+  if (segments.some((s) => s === '.git')) {
+    throw new Error(`output directory must not live under .git: ${dir}`);
+  }
+  if (fs.existsSync(dir) && fs.lstatSync(dir).isSymbolicLink()) {
+    throw new Error(`output directory is a symlink, refusing to follow it: ${dir}`);
+  }
+  fs.mkdirSync(dir, { recursive: true });
+  // Post-mkdir realpath check: a symlinked path segment could still have
+  // redirected the directory outside the root. Verify before writing.
+  const realRoot = fs.realpathSync(root);
+  const realDir = fs.realpathSync(dir);
+  if (realDir !== realRoot && !realDir.startsWith(realRoot + path.sep)) {
+    throw new Error(
+      `output directory resolves outside the repository root (symlinked path): ${dir} -> ${realDir}`,
+    );
+  }
+  for (const a of artifacts) fs.writeFileSync(path.join(dir, a.name), a.content);
+}
+
 export function buildContext(
   r: EngineResult,
   opts: { write?: boolean; outDir?: string } = {},
@@ -417,9 +460,8 @@ export function buildContext(
   let written = false;
   let dir = '';
   if (opts.write !== false) {
-    dir = opts.outDir ?? path.join(r.root, '.context');
-    fs.mkdirSync(dir, { recursive: true });
-    for (const a of artifacts) fs.writeFileSync(path.join(dir, a.name), a.content);
+    dir = opts.outDir ? path.resolve(r.root, opts.outDir) : path.join(r.root, '.context');
+    writeArtifacts(r.root, dir, artifacts);
     written = true;
   }
   return {

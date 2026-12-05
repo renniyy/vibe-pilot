@@ -15,3 +15,4 @@ repos/
 tool-results/
 download/
 upload/
+*.tgz

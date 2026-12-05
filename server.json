@@ -3,7 +3,7 @@
   "name": "io.github.renniyy/vibe-pilot",
   "title": "vibe-pilot",
   "description": "Context optimizer: prunes a codebase to a compact .context/ brief agents read first.",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "websiteUrl": "https://github.com/renniyy/vibe-pilot#readme",
   "repository": {
     "source": "github",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "vibe-pilot",
-      "version": "0.2.2",
+      "version": "0.3.0",
       "registryBaseUrl": "https://registry.npmjs.org",
       "runtimeHint": "npx",
       "packageArguments": [

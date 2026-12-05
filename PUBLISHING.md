@@ -1,6 +1,6 @@
 # Publishing and spreading vibe-pilot
 
-Launch runbook, current as of 2026-12-04. Two golden rules govern everything
+Launch runbook, current as of 2026-12-05. Two golden rules govern everything
 below:
 
 1. **Credentials never ride in chat, commits, or files.** Authenticate
@@ -41,8 +41,8 @@ unpublishable state cannot pass CI.
 2. `npm install` (lockfile), `npm run build`, `npm test` — all green.
 3. Commit, tag, push:
    ```bash
-   git add -A && git commit -m "vibe-pilot 0.2.3 — <one line>"
-   git tag v0.2.3 && git push origin main v0.2.3
+   git add -A && git commit -m "vibe-pilot 0.4.0 — <one line>"
+   git tag v0.4.0 && git push origin main v0.4.0
    ```
 4. The [Publish workflow](.github/workflows/publish.yml) fires on `v*.*.*`
    tags: `npm ci` → build → test → `npm publish --access public
@@ -79,22 +79,23 @@ proves nothing. Automate publishing with GitHub Actions rather than a
 laptop. The `login http` / `login dns` flows are only needed for
 `com.example/*` domain-verified names — we use the GitHub namespace.
 
-## Pre-flight status (checked 2026-12-04)
+## Pre-flight status (checked 2026-12-05)
 
 | kit item | status |
 | --- | --- |
-| Package on npm (registry hosts metadata only) | done — `vibe-pilot@0.2.2` via Actions, provenance attached |
-| Remote endpoint (Streamable HTTP, no key, `initialize` + `tools/list`) | not yet — stdio package server; remote lands with v0.3 transport |
+| Package on npm (registry hosts metadata only) | partially — `vibe-pilot@0.2.1` is live (published 2026-12-04 from a local token; **no provenance**). Everything after it must go through the tag → Actions path (`NPM_TOKEN` secret, `--provenance`) so the badge shows. Never publish from a token that has touched a chat window — see golden rule 1 |
+| Remote endpoint (Streamable HTTP, no key, `initialize` + `tools/list`) | not yet — stdio package server; remote lands with the v0.4 transport |
 | Every tool has a title + deliberate readOnly/destructive/openWorld hints | done — all four tools, `openWorldHint: false` throughout |
 | Every parameter has a schema description | done — zod `.describe()` on every field |
 | Tool descriptions describe, never instruct | done — 0.2.2 rewrite |
-| Tool names plain, stable, no dots | done — `vibe_pilot_scan`, `get_context`, `focus`, `list_files` |
+| Tool names plain, stable, no dots | done — `scan`, `get_context`, `focus`, `list_files` (`vibe_pilot_scan` → `scan` in 0.3.0, the one deliberate rename; names now frozen) |
 | SDK pinned with an upper bound | done — `~1.32.2` |
 | MCP Inspector ≥ 1.0.3 | verified — 2.17.0 current |
-| Server Card at `/.well-known/ai-catalog.json` (SEP-2127) | remote-only — with the v0.3 transport |
+| Server Card at `/.well-known/ai-catalog.json` (SEP-2127) | remote-only — with the v0.4 transport |
 | SECURITY.md + LICENSE + Dockerfile + glama.json in repo root | done |
 | README: positioning sentence, demo above the fold, copy-paste configs | done — Claude Code, Cursor, Windsurf, VS Code, Cline; ChatGPT pending remote |
 | Spec target documented | done — this file + README |
+| README benchmark backed by a reproducible script | done — 0.3.0: `scripts/benchmark.mjs` (clone/run/report), real measurements dated and machine-stamped |
 
 ## Directories (submission tracker)
 
@@ -112,13 +113,13 @@ laptop. The `login http` / `login dns` flows are only needed for
 | GitHub MCP Registry | free | form | week 3 — small denominator (~770 servers) |
 | PulseMCP | free | form | week 3 — the newsletter is the real value |
 | L'Agora / L'Atlas | free | auto-import + claim | week 3 — live-tests remotes weekly (we have none yet) |
-| Claude Connectors Directory | paid Claude plan | review | blocked on v0.3 remote |
-| ChatGPT app directory | org verification | review | blocked on v0.3 remote |
+| Claude Connectors Directory | paid Claude plan | review | blocked on v0.4 remote |
+| ChatGPT app directory | org verification | review | blocked on v0.4 remote |
 | Google Connected Apps Platform | application | phased preview | apply early, expect slow |
 | AWS Agent Registry (AgentCore) | n/a | GA | later |
 | OpenTools | paid | — | skip |
 
-## Review packs (when the v0.3 remote lands)
+## Review packs (when the v0.4 remote lands)
 
 Claude and ChatGPT reviews share one pack: a reviewer test account (no 2FA,
 no email codes, live writes disabled — the server answers "live changes are
@@ -132,9 +133,9 @@ normal shape and can take a month.
 
 ## Launch copy
 
-- **Positioning line**: vibe-pilot prunes a codebase to a compact
+- **Positioning line**: vibe-pilot scans a repo and writes a compact
   `.context/` brief your agent reads first — so Cursor, Claude Code, and
-  Windsurf start from the 0.3% that matters instead of ingesting the repo.
+  Windsurf pay for under 1% of the tokens instead of the whole repository.
 - **Show HN title**:
   `Show HN: vibe-pilot – MCP server that prunes a codebase into a brief agents read first`
   Link the repo, not a landing page. Human-written only — HN bans
@@ -151,10 +152,10 @@ normal shape and can take a month.
 
 ## 30-day plan
 
-- **Week 1** — ship 0.2.2; record the real terminal GIF (asciinema + agg)
+- **Week 1** — ship 0.3.0; record the real terminal GIF (asciinema + agg)
   to replace `docs/demo.svg` above the fold; publish the GitHub release
   with the benchmark table; confirm CI green on Node 20/24; watch the npm
-  page for the provenance badge.
+  page for the provenance badge (first Actions-published release).
 - **Week 2** — `mcp-publisher publish server.json`; then every free
   directory in parallel, Glama first (its badge gates awesome-mcp-servers);
   claim the auto-imported listings; add badges to the README.
@@ -162,7 +163,7 @@ normal shape and can take a month.
   Docker MCP Catalog, and GitHub MCP Registry PRs; publish a written
   build post (the benchmark methodology is the story, the tool is the
   demo); Show HN on Tuesday or Thursday morning US time.
-- **Week 4** — start the v0.3 remote transport (Streamable HTTP), which
+- **Week 4** — start the v0.4 remote transport (Streamable HTTP), which
   unlocks the Claude and ChatGPT directories; then settle into a weekly
   cadence of a version bump or a written teardown — 28,675 of 62,550
   registry servers shipped a new version in the last 30 days, and
