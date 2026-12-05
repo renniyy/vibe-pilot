@@ -88,14 +88,14 @@ laptop. The `login http` / `login dns` flows are only needed for
 | Every tool has a title + deliberate readOnly/destructive/openWorld hints | done — all four tools, `openWorldHint: false` throughout |
 | Every parameter has a schema description | done — zod `.describe()` on every field |
 | Tool descriptions describe, never instruct | done — 0.2.2 rewrite |
-| Tool names plain, stable, no dots | done — `scan`, `get_context`, `focus`, `list_files` (`vibe_pilot_scan` → `scan` in 0.3.0, the one deliberate rename; names now frozen) |
+| Tool names plain, stable, no dots | done — `scan`, `get_context`, `focus`, `list_files` (`vibe_pilot_scan` → `scan` in 0.3.1, the one deliberate rename; names now frozen) |
 | SDK pinned with an upper bound | done — `~1.32.2` |
 | MCP Inspector ≥ 1.0.3 | verified — 2.17.0 current |
 | Server Card at `/.well-known/ai-catalog.json` (SEP-2127) | remote-only — with the v0.4 transport |
 | SECURITY.md + LICENSE + Dockerfile + glama.json in repo root | done |
 | README: positioning sentence, demo above the fold, copy-paste configs | done — Claude Code, Cursor, Windsurf, VS Code, Cline; ChatGPT pending remote |
 | Spec target documented | done — this file + README |
-| README benchmark backed by a reproducible script | done — 0.3.0: `scripts/benchmark.mjs` (clone/run/report), real measurements dated and machine-stamped |
+| README benchmark backed by a reproducible script | done — 0.3.1: `scripts/benchmark.mjs` (clone/run/report), real measurements dated and machine-stamped |
 
 ## Directories (submission tracker)
 
@@ -152,7 +152,7 @@ normal shape and can take a month.
 
 ## 30-day plan
 
-- **Week 1** — ship 0.3.0; record the real terminal GIF (asciinema + agg)
+- **Week 1** — ship 0.3.1; record the real terminal GIF (asciinema + agg)
   to replace `docs/demo.svg` above the fold; publish the GitHub release
   with the benchmark table; confirm CI green on Node 20/24; watch the npm
   page for the provenance badge (first Actions-published release).

@@ -75,7 +75,7 @@ CI: GitHub Actions, Node 20 + 24 (`npm install && npm run build && npm test`).
 - Deterministic tool order (spec SHOULD): `scan`, `get_context`,
   `focus`, `list_files`.
 - **Tool names are frozen** (registry convention: near-impossible to rename
-  post-adoption). The 0.2.x `vibe_pilot_scan` was renamed to `scan` in 0.3.0 —
+  post-adoption). The 0.2.x `vibe_pilot_scan` was renamed to `scan` in 0.3.1 —
   the one deliberate rename, done at 0.x before anyone depends on it; do not
   rename again.
 - No deprecated MCP features: no Roots (workspace passed as tool args/config),

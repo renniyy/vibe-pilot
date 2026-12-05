@@ -4,7 +4,15 @@ All notable changes to vibe-pilot are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
-## [0.3.0] — 2026-12-05
+## [0.3.1] — 2026-12-06
+
+### Version note
+
+- Ships as **0.3.1**, not 0.3.0: the 0.3.0 version string was used by the
+  November pre-release series that was later retired on the npm registry, and
+  the registry permanently blocks republishing a retired version string
+  (`Cannot publish over previously published version`). The changes below are
+  the ones written for 0.3.0 on 2026-12-05, unchanged.
 
 ### Security
 
