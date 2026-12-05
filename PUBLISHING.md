@@ -71,6 +71,12 @@ mcp-publisher publish server.json
 curl -s "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.renniyy/vibe-pilot&version=latest"
 ```
 
+> **Tool-name caution (verified 2026-12-06):** the npm package currently
+> named `mcp-publisher` is an unrelated third-party browser-automation
+> tool, not the registry client. Before submitting, confirm the official
+> publishing path from the registry's own docs at modelcontextprotocol.io
+> and use that tool's documented command — do not `npx mcp-publisher`.
+
 Verification-fetch failures, in the order they actually bite: a 301/302
 redirect the registry will not follow, a WAF/bot challenge on non-browser
 clients, a geo-block excluding cloud ranges, a broken IPv6 `AAAA` record, or
