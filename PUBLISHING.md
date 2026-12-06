@@ -90,7 +90,7 @@ laptop. The `login http` / `login dns` flows are only needed for
 
 | kit item | status |
 | --- | --- |
-| Package on npm (registry hosts metadata only) | partially — `vibe-pilot@0.2.1` is live (published 2026-12-04 from a local token; **no provenance**). Everything after it must go through the tag → Actions path (`NPM_TOKEN` secret, `--provenance`) so the badge shows. Never publish from a token that has touched a chat window — see golden rule 1 |
+| Package on npm (registry hosts metadata only) | 0.4.0 live via the tag → Actions path with `--provenance` (signed SLSA statement, 2026-12-06). The publish step now defines `NPM_TOKEN` env so the repo-level `.npmrc` expansion no longer silently strips auth (the cause of an E404 on PUT). Future releases need a valid `NPM_TOKEN` secret — never a token that has touched a chat window — see golden rule 1 |
 | Remote endpoint (Streamable HTTP, bearer auth, both eras) | done — 0.4.0 ships `vibe-pilot mcp --http` (loopback default; token required for non-loopback; 401 + `WWW-Authenticate` challenge) |
 | Every tool has a title + deliberate readOnly/destructive/openWorld hints | done — all four tools, `openWorldHint: false` throughout |
 | Every parameter has a schema description | done — zod `.describe()` on every field |

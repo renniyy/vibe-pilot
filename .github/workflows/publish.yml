@@ -22,6 +22,14 @@ jobs:
         run: npm ci
       - name: Build + test
         run: npm run build && npm test
+      - name: Check NPM_TOKEN secret
+        run: |
+          if [ -z "${NPM_TOKEN:-}" ]; then
+            echo "::error::NPM_TOKEN secret is not set — add it in repo Settings → Secrets → Actions (see PUBLISHING.md). Refusing to run a publish that would fail with a confusing E404."
+            exit 1
+          fi
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Publish
         run: npm publish --access public --provenance
         env:
