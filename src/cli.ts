@@ -167,11 +167,45 @@ program
 
 program
   .command('mcp')
-  .description('start the vibe-pilot MCP server (stdio transport)')
-  .action(async () => {
-    const { startMcpServer } = await import('./mcp.js');
-    await startMcpServer();
-  });
+  .description('start the vibe-pilot MCP server (stdio transport, or --http for a remote endpoint)')
+  .option('--http', 'serve over Streamable HTTP (spec 2026-07-28) instead of stdio')
+  .option('--port <n>', 'HTTP port', parseIntArg, 3000)
+  .option(
+    '--host <h>',
+    'HTTP host to bind. Loopback by default; binding a non-loopback host requires --token',
+    '127.0.0.1',
+  )
+  .option('--endpoint-path <p>', 'endpoint path (default /mcp)', '/mcp')
+  .option(
+    '--token <t>',
+    'bearer token required on every HTTP request (or set VIBE_PILOT_TOKEN)',
+    undefined,
+  )
+  .action(
+    async (opts: { http?: boolean; port: number; host: string; endpointPath: string; token?: string }) => {
+      if (opts.http) {
+        const { startHttpServer } = await import('./http.js');
+        const token = opts.token ?? process.env.VIBE_PILOT_TOKEN;
+        const loopback = /^(127\.|::1$|localhost$)/.test(opts.host);
+        if (!loopback && !token) {
+          process.stderr.write(
+            `vibe-pilot: refusing to bind ${opts.host} without a bearer token — pass --token <t> or set VIBE_PILOT_TOKEN (or bind a loopback host)\n`,
+          );
+          process.exitCode = 1;
+          return;
+        }
+        await startHttpServer({
+          port: opts.port,
+          host: opts.host,
+          endpointPath: opts.endpointPath ?? '/mcp',
+          token,
+        });
+      } else {
+        const { startMcpServer } = await import('./mcp.js');
+        await startMcpServer();
+      }
+    },
+  );
 
 program.parseAsync(process.argv).catch((err: Error) => {
   process.stderr.write(`vibe-pilot: ${err.message}\n`);

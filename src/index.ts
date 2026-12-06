@@ -19,6 +19,8 @@ export { detectMeta, classesBreakdown } from './core/meta.js';
 export { estimateTokens, estimateTokensFromBytes } from './core/tokens.js';
 export { renderJson, renderScanReport } from './core/report.js';
 export { startMcpServer, buildServer } from './mcp.js';
+export { startHttpServer } from './http.js';
+export type { HttpServerOptions } from './http.js';
 export { PROFILES, FILE_CLASSES } from './core/types.js';
 export type {
   FileClass,

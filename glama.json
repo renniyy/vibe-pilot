@@ -5,9 +5,9 @@
   "description": "Context optimizer for AI engineers: scans a repo, builds the JS/TS + Python import graph, reads git hotspots, and writes a compact .context/ brief (PROJECT.md, tree.txt, files.json, manifest.json) that Cursor, Claude Code, and Windsurf read before the codebase. CLI + stdio MCP server in one npm package.",
   "type": "mcp_server",
   "status": "beta",
-  "framework": "TypeScript, @modelcontextprotocol/sdk",
+  "framework": "TypeScript, @modelcontextprotocol/server",
   "tools": 4,
-  "transport": ["stdio"],
+  "transport": ["stdio", "http"],
   "keywords": [
     "context-engineering",
     "token-optimization",

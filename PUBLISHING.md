@@ -18,11 +18,12 @@ below:
 - Current spec: **MCP 2026-07-28** (stateless core, `server/discover`,
   handles instead of sessions, cacheable lists; Roots/Sampling/Logging
   deprecated). Next spec lands **late March 2027**.
-- Shipped wire format: the TypeScript SDK (pinned `~1.32.2`) serves the
-  initialize-era handshake that Claude Code, Cursor, and Windsurf speak
-  today, with structured output (2025-06-18) and bounded results. The
-  stateless-core era arrives with SDK v2 — upgrade deliberately and re-run
-  the stdio JSON-RPC smoke test (see AGENTS.md) before claiming it.
+- Shipped wire format: the official **v2 TypeScript SDK**
+  (`@modelcontextprotocol/server` ~2.4) serves the 2026-07-28 stateless core
+  (`server/discover`, per-request construction) **and** the legacy initialize-era
+  handshake every host speaks today — dual-era, proven by the stdio JSON-RPC
+  smoke test and the in-memory round-trips. `vibe-pilot mcp --http` serves the
+  same dual-era surface over Streamable HTTP with optional bearer auth.
 - Compliance testing: **MCP Inspector ≥ 1.0.3** (October 2026 advisories
   included a critical token-theft + local command-execution bug); 2.17.0 is
   current as of 2026-11-27.
@@ -90,14 +91,14 @@ laptop. The `login http` / `login dns` flows are only needed for
 | kit item | status |
 | --- | --- |
 | Package on npm (registry hosts metadata only) | partially — `vibe-pilot@0.2.1` is live (published 2026-12-04 from a local token; **no provenance**). Everything after it must go through the tag → Actions path (`NPM_TOKEN` secret, `--provenance`) so the badge shows. Never publish from a token that has touched a chat window — see golden rule 1 |
-| Remote endpoint (Streamable HTTP, no key, `initialize` + `tools/list`) | not yet — stdio package server; remote lands with the v0.4 transport |
+| Remote endpoint (Streamable HTTP, bearer auth, both eras) | done — 0.4.0 ships `vibe-pilot mcp --http` (loopback default; token required for non-loopback; 401 + `WWW-Authenticate` challenge) |
 | Every tool has a title + deliberate readOnly/destructive/openWorld hints | done — all four tools, `openWorldHint: false` throughout |
 | Every parameter has a schema description | done — zod `.describe()` on every field |
 | Tool descriptions describe, never instruct | done — 0.2.2 rewrite |
 | Tool names plain, stable, no dots | done — `scan`, `get_context`, `focus`, `list_files` (`vibe_pilot_scan` → `scan` in 0.3.1, the one deliberate rename; names now frozen) |
-| SDK pinned with an upper bound | done — `~1.32.2` |
+| SDK on the official v2 line with a bounded range | done — `@modelcontextprotocol/server` `^2.4.0` (v1 `@modelcontextprotocol/sdk` is superseded; the 1.x line stays maintained ~6 more months) |
 | MCP Inspector ≥ 1.0.3 | verified — 2.17.0 current |
-| Server Card at `/.well-known/ai-catalog.json` (SEP-2127) | remote-only — with the v0.4 transport |
+| Server Card at `/.well-known/ai-catalog.json` (SEP-2127) | possible now — with the 0.4.0 remote transport; not yet shipped |
 | SECURITY.md + LICENSE + Dockerfile + glama.json in repo root | done |
 | README: positioning sentence, demo above the fold, copy-paste configs | done — Claude Code, Cursor, Windsurf, VS Code, Cline; ChatGPT pending remote |
 | Spec target documented | done — this file + README |
@@ -169,8 +170,9 @@ normal shape and can take a month.
   Docker MCP Catalog, and GitHub MCP Registry PRs; publish a written
   build post (the benchmark methodology is the story, the tool is the
   demo); Show HN on Tuesday or Thursday morning US time.
-- **Week 4** — start the v0.4 remote transport (Streamable HTTP), which
-  unlocks the Claude and ChatGPT directories; then settle into a weekly
+- **Week 4** — harden the v0.4 remote transport (real deployments, TLS
+  guidance, rate limits if anyone needs them) and pursue the Claude/ChatGPT
+  connector reviews it unlocks; then settle into a weekly
   cadence of a version bump or a written teardown — 28,675 of 62,550
   registry servers shipped a new version in the last 30 days, and
   staleness reads as dead.

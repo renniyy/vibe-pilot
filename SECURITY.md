@@ -6,9 +6,17 @@ vulnerabilities.
 
 ## Trust model
 
-- **Local stdio only.** The MCP server binds to stdin/stdout. It never opens a
-  network listener, makes no outbound requests, and ships no authentication
-  surface because there is nothing to authenticate — the host process is the user.
+- **Local stdio by default.** The MCP server binds to stdin/stdout. It makes
+  no outbound requests, and ships no authentication surface because there is
+  nothing to authenticate — the host process is the user.
+- **The opt-in remote face (`vibe-pilot mcp --http`) adds a network listener
+  and therefore an auth boundary.** It binds loopback by default; the CLI
+  refuses to bind a non-loopback host without a bearer token (`--token`/
+  `VIBE_PILOT_TOKEN`). Token comparison is constant-time (hash-then-
+  `timingSafeEqual`), failures answer 401 with a `WWW-Authenticate: Bearer`
+  challenge, and request bodies are capped at 4MB before buffering. The
+  endpoint serves both protocol eras per-request statelessly — there is no
+  session state to hijack. Put it behind TLS for any real remote deployment.
 - **The scanned repository is untrusted input.** File names, paths, package.json
   fields and commit history are attacker-controllable data. Tool descriptions are
   static strings, and generated briefs label repo-derived metadata as *data, not
@@ -40,7 +48,7 @@ vulnerabilities.
    the scanner, and paths are emitted relative to the scan root.
 5. **Bounded output.** Tool results truncate at ~24k characters; the brief is
    fitted to a per-profile token budget; oversize files are flagged, not read
-   into results.
+   into results. HTTP request bodies are capped at 4MB.
 
 ## OWASP MCP Top 10 (2025) mapping
 
@@ -51,7 +59,7 @@ vulnerabilities.
 | MCP03 Tool poisoning | Tool descriptions are static, reviewed strings; no runtime description changes |
 | MCP05 Command injection & execution | Only `git log` with fixed argv via `execFileSync`; no shell |
 | MCP06 Prompt injection via contextual payloads | Repo content never embedded in results; briefs carry an explicit data-not-instructions label |
-| MCP07 Insufficient authn/authz | Not applicable to stdio; no remote transport is shipped |
+| MCP07 Insufficient authn/authz | stdio: not applicable (host process is the user). Remote face: opt-in bearer token, constant-time comparison, loopback-default with non-loopback-requires-token enforced in code, 401 + `WWW-Authenticate` challenge |
 | MCP08 Lack of audit/telemetry | Diagnostics to stderr; `manifest.json` records every generation |
 | MCP10 Context injection & over-sharing | The product's whole point: budgets, pruning, and no raw file contents |
 

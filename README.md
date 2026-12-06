@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/vibe-pilot)](https://www.npmjs.com/package/vibe-pilot)
 [![CI](https://github.com/renniyy/vibe-pilot/actions/workflows/ci.yml/badge.svg)](https://github.com/renniyy/vibe-pilot/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
-[![node](https://img.shields.io/badge/node-%3E%3D18.17-green)](./package.json)
+[![node](https://img.shields.io/badge/node-%3E%3D20-green)](./package.json)
 
 vibe-pilot scans a repository and writes a compact `.context/` brief of it before you hand the repo to Cursor, Claude Code, or Windsurf. The brief is metadata only — entry points, import graph, git hotspots, a tiered file index — and it usually costs under 1% of the raw text: 312M tokens of raw repo text came back as an 881k-token brief across 21 well-known repositories (measured 5 Dec 2026, see [Benchmark](#benchmark)). No lockfiles, no fixtures, no `node_modules`.
 
@@ -124,7 +124,7 @@ One binary, four tools: `scan`, `get_context`, `focus`, `list_files`.
 - **Structured output**: every tool returns validated `structuredContent` (JSON, per the MCP structured-output feature) *plus* readable text, so both agents and programs can consume results.
 - **Safe by default**: `get_context` previews without writing; it only writes when you pass `write: true`, and only to a directory validated to sit inside the repository (default `.context/`; escapes, `.git` and symlinked targets are rejected). The other three tools are read-only.
 - **Bounded**: results truncate at ~24k characters; `limit` caps list sizes.
-- **Spec era**: targets MCP 2026-07-28; the pinned SDK (`~1.32.x`) serves the initialize-era wire every host speaks today, with structured output (2025-06-18). The stateless core lands with SDK v2, and the next spec lands late March 2027. Test with MCP Inspector ≥ 1.0.3 — current is 2.17.0.
+- **Spec era**: MCP 2026-07-28, served natively by the official v2 SDK (`@modelcontextprotocol/server` 2.4.0): stateless core with per-request construction and `server/discover`, **plus the legacy 2025-era `initialize` handshake** every host speaks today — dual-era, proven by the stdio JSON-RPC smoke test. Structured output on all four tools. Next spec lands late March 2027. Test with MCP Inspector ≥ 1.0.3 — current is 2.17.0.
 - Diagnostics go to stderr — stdout stays a clean JSON-RPC stream.
 
 **Claude Code**
@@ -166,7 +166,18 @@ or in `.mcp.json` / `claude_desktop_config.json`:
 
 **Cline** — `cline_mcp_settings.json`, same `mcpServers` JSON block as Claude Code.
 
-**ChatGPT connectors** need a remote (HTTPS) endpoint; vibe-pilot is stdio-only today — the remote transport is on the roadmap below.
+### Remote deployment (optional)
+
+The same binary also serves Streamable HTTP — both protocol eras on the wire — for connector and remote-host setups:
+
+```bash
+vibe-pilot mcp --http --port 3000                 # loopback only, no auth (local single-user)
+vibe-pilot mcp --http --host 0.0.0.0 --token <t> # remote: token required (or set VIBE_PILOT_TOKEN)
+```
+
+Every request then needs `Authorization: Bearer <t>` (constant-time check, 401 with a `WWW-Authenticate` challenge otherwise; request bodies capped at 4MB). Binding a non-loopback host without a token is refused. Point hosts at `http://<host>:<port>/mcp`.
+
+**ChatGPT connectors** need a remote (HTTPS) endpoint — run `vibe-pilot mcp --http --host 0.0.0.0 --token <t>` behind your HTTPS reverse proxy and point the connector at it.
 
 Then ask your agent things like *"scan this repo and tell me where the dead code is"* or *"get the context brief for the payment module"* and it will call vibe-pilot itself.
 
@@ -211,14 +222,14 @@ vibe-pilot runs locally over stdio, makes **no network calls**, and embeds **no 
 git clone https://github.com/renniyy/vibe-pilot && cd vibe-pilot
 npm install
 npm run build
-npm test      # 50 tests in 8 suites, incl. MCP protocol round-trips, launch-metadata checks and write-containment regressions
+npm test      # 53 tests in 9 suites, incl. MCP protocol round-trips (stdio + Streamable HTTP), launch-metadata checks and write-containment regressions
 ```
 
 Project conventions, architecture notes and troubleshooting live in [AGENTS.md](AGENTS.md).
 
 ## Roadmap
 
-- **v0.4** — remote (Streamable HTTP) transport, which unlocks the ChatGPT and Claude connector directories and MCP Registry remote listing (Server Card).
+- **v0.4** — ✅ shipped: v2 SDK era migration (dual-era wire) + Streamable HTTP remote transport (`vibe-pilot mcp --http`).
 - **next** — Go and Rust import graphs; GitHub Action that commits a refreshed `.context/` on PRs; per-workspace profiles for monorepos.
 - **ideas** — `--watch` mode; blame-weighted focus; docstring extraction into PROJECT.md; `get_context` streaming for huge monorepos.
 

@@ -4,6 +4,37 @@ All notable changes to vibe-pilot are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] — 2026-12-06
+
+### Changed
+
+- **Migrated to the official v2 TypeScript SDK** — `@modelcontextprotocol/server`
+  2.4.0 replaces `@modelcontextprotocol/sdk` 1.32.2 (the v1 package name, which
+  stays on 1.32.x). The v2 line reached npm under new package names
+  (`@modelcontextprotocol/server` + `@modelcontextprotocol/client`); the
+  2026-12-05 "no 2.x on the registry" check had watched the old name only.
+  The server now serves the 2026-07-28 stateless core natively (per-request
+  construction, `server/discover`) **and still answers the legacy
+  `initialize` handshake** every current host sends — both eras are proven by
+  the stdio JSON-RPC smoke test and the in-memory protocol round-trips. Tool
+  schemas moved from the deprecated zod raw-shape form to `z.object()`
+  (zod bumped to ^4.2.0; imported via the `zod/v4` subpath, matching the SDK).
+- **Node >= 20 required** (the v2 SDK floor; matches the existing CI matrix
+  of Node 20/24).
+
+### Added
+
+- **Streamable HTTP remote transport** — `vibe-pilot mcp --http` serves the
+  same four tools on a web-standard endpoint (default
+  `http://127.0.0.1:3000/mcp`), both protocol eras on the wire. Optional
+  bearer-token auth (`--token <t>` or `VIBE_PILOT_TOKEN`): constant-time
+  comparison, 401 with `WWW-Authenticate: Bearer` on failure, and binding a
+  non-loopback host without a token is refused by the CLI. Request bodies are
+  capped at 4MB. Unlocks the remote-only directories tracked in PUBLISHING.md.
+- **HTTP integration tests**: real MCP client round-trip over the endpoint,
+  401 gating with the challenge header, and the non-loopback-without-token
+  refusal (3 new tests; suite now 53 tests in 9 suites).
+
 ## [0.3.1] — 2026-12-06
 
 ### Version note

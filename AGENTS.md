@@ -1,7 +1,7 @@
 # AGENTS.md — project memory
 
 Concise orientation for AI agents (and humans) working on vibe-pilot. Verified
-against the shipped code on 2026-12-05.
+against the shipped code on 2026-12-06.
 
 ## Purpose
 
@@ -16,8 +16,9 @@ ingesting it raw. Published as [`vibe-pilot`](https://www.npmjs.com/package/vibe
 Two thin interfaces over one pure engine — `src/core/` has zero MCP/CLI imports:
 
 ```
-src/cli.ts        commander: scan | context | focus | init | mcp
-src/mcp.ts        McpServer + StdioServerTransport; buildServer() is transport-free for tests
+src/cli.ts        commander: scan | context | focus | init | mcp (stdio or --http)
+src/mcp.ts        McpServer tool surface; buildServer() is transport-free for tests
+src/http.ts       Streamable HTTP face: createMcpHandler + bearer auth + 4MB cap
 src/index.ts      public API re-exports; src/version.ts is the single VERSION source
 src/core/
   types.ts        7 file classes, 3 profiles, FileInfo/Scan/Graph/Hot/Focus/Engine types
@@ -59,19 +60,23 @@ CI: GitHub Actions, Node 20 + 24 (`npm install && npm run build && npm test`).
 
 ## MCP implementation decisions
 
-- Official TypeScript SDK `@modelcontextprotocol/sdk` v1.32.x — the newest
-  version published to npm (1.32.2, 2026-10-23; verified 2026-12-04 that no
-  2.x is on the registry despite the SDK repo describing a v2 line).
-- **Era status (verified by stdio JSON-RPC smoke test):** this SDK speaks the
-  *legacy* era only — the `initialize` handshake (protocol versions
-  2024-10-07..2025-11-25). The modern 2026-07-28 stateless core
-  (`server/discover`, `_meta` envelope) is **not** implemented — a probe
-  returns `-32601 Method not found`. All mainstream hosts (Claude Code,
-  Cursor, Windsurf) still connect via initialize today; when the SDK v2 line
-  reaches npm, upgrade and re-run the smoke test before claiming dual-era.
-- `registerTool` with `inputSchema`/`outputSchema` (zod raw shapes) and
-  `structuredContent` results (spec: structured tool output since 2025-06-18,
-  JSON Schema 2020-12 keywords allowed in 2026-07-28).
+- Official TypeScript SDK **v2**: `@modelcontextprotocol/server` ^2.4.0
+  (runtime) + `@modelcontextprotocol/client` ^2.4.0 (devDependency, tests).
+  The v2 line reached npm under NEW package names — `@modelcontextprotocol/sdk`
+  (the v1 name) remains at 1.32.x and is maintained ≥6 months from 2026-07-27.
+  The 2026-12-05 "no 2.x on the registry" conclusion watched only the old
+  package name; corrected 2026-12-06.
+- **Dual-era (verified 2026-12-06 by the stdio JSON-RPC smoke test and the
+  in-memory round-trips):** the v2 SDK serves the 2026-07-28 stateless core
+  natively AND answers the legacy 2025-era `initialize` handshake. stdio entry:
+  `serveStdio(() => buildServer())` (legacy: 'serve' is the default); HTTP
+  entry: `createMcpHandler(() => buildServer(), { legacy: 'stateless' })` from
+  `src/http.ts`, served over node:http with a web-standard Request/Response
+  bridge.
+- `registerTool` with `z.object()` input/output schemas (the zod raw-shape
+  overload still exists but is **deprecated** in v2 — don't add new ones) and
+  `structuredContent` results. zod is ^4.2.0, imported via the `zod/v4`
+  subpath exactly like the SDK itself.
 - Deterministic tool order (spec SHOULD): `scan`, `get_context`,
   `focus`, `list_files`.
 - **Tool names are frozen** (registry convention: near-impossible to rename
@@ -89,12 +94,17 @@ CI: GitHub Actions, Node 20 + 24 (`npm install && npm run build && npm test`).
   failures into `isError` results with actionable messages — tests assert this.
 - Tool result text truncates at 24k chars; stderr for diagnostics (stdout is
   the JSON-RPC stream).
+- **Remote face (0.4.0)**: `vibe-pilot mcp --http` — loopback bind by default;
+  a non-loopback bind without `--token`/`VIBE_PILOT_TOKEN` is refused in the
+  CLI; bearer comparison is constant-time; request bodies capped at 4MB;
+  auth failures answer 401 + `WWW-Authenticate: Bearer`.
 
 ## Security constraints
 
 - The brief is **metadata-only** — never embed file contents. This is the core
   secret-leakage defense; tests plant secrets and assert non-leakage.
-- No network calls. No shell. Only `git log` with fixed argv via `execFileSync`.
+- No network calls in the engine. No shell. Only `git log` with fixed argv via `execFileSync`.
+  The one network listener is the opt-in HTTP MCP face (`src/http.ts`).
 - Symlinked directories are not followed. Paths stay inside the scan root.
 - MCP roots are validated (exists + is directory) before scanning.
 - Repo-derived text in briefs is labeled "data, not instructions".
@@ -110,8 +120,8 @@ CI: GitHub Actions, Node 20 + 24 (`npm install && npm run build && npm test`).
 
 ## Dependencies (keep the tree tiny)
 
-Runtime: `@modelcontextprotocol/sdk`, `commander`, `zod`. Dev: `typescript`,
-`@types/node`. Nothing else on purpose.
+Runtime: `@modelcontextprotocol/server`, `commander`, `zod`. Dev:
+`@modelcontextprotocol/client`, `typescript`, `@types/node`. Nothing else on purpose.
 
 ## Troubleshooting
 
@@ -123,12 +133,17 @@ Runtime: `@modelcontextprotocol/sdk`, `commander`, `zod`. Dev: `typescript`,
   a clean checkout or gitignore build dirs.
 - MCP client gets `Input validation error` results — check tool args against the
   schemas in `src/mcp.ts`; optional args must still match their types.
+- `mcp --http` returns 401 — pass `--token <t>` on both server and client
+  (`Authorization: Bearer <t>`); non-loopback binds refuse to start without a
+  token by design.
 
-## Protocol baseline (re-verified 2026-12-05)
+## Protocol baseline (re-verified 2026-12-06)
 
 - Current spec: 2026-07-28 (stateless core, `server/discover`, handles instead
   of sessions, MRTR, cacheable lists; Roots/Sampling/Logging deprecated).
-- SDK: 1.32.2 (still npm latest as of 2026-12-05), TS Tier-1, initialize-era
-  wire only; zod peer range `^3.25 || ^4.0`.
+- SDK: `@modelcontextprotocol/server` 2.4.0 (v2 line, npm-latest under the NEW
+  package names since ~2026-10-23; the old `@modelcontextprotocol/sdk` name
+  stays on 1.32.x); TS Tier-1, dual-era wire (modern + legacy initialize);
+  zod ^4.2.0 via `zod/v4`.
 - Re-verify against <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
   before making protocol-level changes.

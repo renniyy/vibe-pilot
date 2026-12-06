@@ -1,6 +1,6 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { z } from 'zod';
+import { McpServer } from '@modelcontextprotocol/server';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { z } from 'zod/v4';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { runEngine } from './core/engine.js';
@@ -75,15 +75,15 @@ export function buildServer(): McpServer {
       title: 'Scan repository',
       description:
         'Scan a repository and report file classes, token cost, entry points, import-graph stats, git hotspots and cold (dead-code) files. Read-only; nothing is written. Token estimates are chars/4 (code) / chars/3 (dense formats) heuristics, not tokenizer output.',
-      inputSchema: {
+      inputSchema: z.object({
         root: z
           .string()
           .optional()
           .describe('Repo path (absolute or relative to the server cwd). Defaults to cwd.'),
         profile: profileEnum,
         hot_days: hotDaysArg,
-      },
-      outputSchema: {
+      }),
+      outputSchema: z.object({
         root: z.string(),
         profile: z.string(),
         files: z.number(),
@@ -100,7 +100,7 @@ export function buildServer(): McpServer {
           }),
         ),
         scanMs: z.number(),
-      },
+      }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ root, profile, hot_days }) => {
@@ -169,7 +169,7 @@ export function buildServer(): McpServer {
       title: 'Generate .context brief',
       description:
         'Build the focused .context/ briefing package (PROJECT.md, tree.txt, files.json, manifest.json) for a repository and return PROJECT.md plus key stats. Read-only by default: nothing is written unless write=true is passed, which creates or refreshes the four artifacts. The output directory (default <root>/.context) must resolve inside the repository root and is never followed through symlinks. Token estimates are chars/4 (code) or chars/3 (dense formats) heuristics, not tokenizer output.',
-      inputSchema: {
+      inputSchema: z.object({
         root: z.string().optional().describe('Repo path. Defaults to cwd.'),
         profile: profileEnum,
         focus: z.string().optional().describe('Focus terms, e.g. "auth token refresh".'),
@@ -182,8 +182,8 @@ export function buildServer(): McpServer {
           .string()
           .optional()
           .describe('Output directory (absolute, or relative to the repo root). Default: <root>/.context. Must resolve inside the repo root; symlinked targets are rejected. Only used when write=true.'),
-      },
-      outputSchema: {
+      }),
+      outputSchema: z.object({
         root: z.string(),
         profile: z.string(),
         written: z.boolean(),
@@ -193,7 +193,7 @@ export function buildServer(): McpServer {
         rawTokens: z.number(),
         reductionPct: z.number(),
         focus: z.array(z.string()).nullable(),
-      },
+      }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ root, profile, focus, hot_days, write, out_dir }) => {
@@ -238,15 +238,15 @@ export function buildServer(): McpServer {
       title: 'Rank files around a topic',
       description:
         'Rank repository files around a topic: path matches score 100, one-hop import-graph neighbors inherit half (50). Read-only; runs the import graph but no git analysis.',
-      inputSchema: {
+      inputSchema: z.object({
         root: z.string().optional().describe('Repo path. Defaults to cwd.'),
         query: z.string().describe('Topic terms, e.g. "scanner gitignore".'),
         limit: z.number().int().positive().max(500).optional().describe('Max results. Default: 25.'),
-      },
-      outputSchema: {
+      }),
+      outputSchema: z.object({
         terms: z.array(z.string()),
         results: z.array(z.object({ path: z.string(), score: z.number() })),
-      },
+      }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ root, query, limit }) => {
@@ -274,15 +274,15 @@ export function buildServer(): McpServer {
       title: 'List repository files',
       description:
         'List repository files with class and token estimates, optionally filtered by vibe-pilot class: source | test | config | docs | assets | generated | data. Read-only, gitignore-aware, capped at a limit (default 200).',
-      inputSchema: {
+      inputSchema: z.object({
         root: z.string().optional().describe('Repo path. Defaults to cwd.'),
         class: z
           .enum(['source', 'test', 'config', 'docs', 'assets', 'generated', 'data'])
           .optional()
           .describe('Filter to one file class.'),
         limit: z.number().int().positive().max(5000).optional().describe('Max results. Default: 200.'),
-      },
-      outputSchema: {
+      }),
+      outputSchema: z.object({
         total: z.number(),
         shown: z.number(),
         classFilter: z.string().nullable(),
@@ -294,7 +294,7 @@ export function buildServer(): McpServer {
             oversize: z.boolean(),
           }),
         ),
-      },
+      }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ root, class: fileClass, limit }) => {
@@ -334,10 +334,17 @@ export function buildServer(): McpServer {
   return server;
 }
 
+/**
+ * Start the MCP server on stdio. `serveStdio` serves both protocol eras:
+ * modern 2026-07-28 stateless traffic per request, and legacy 2025-era
+ * initialize handshakes (still what several hosts speak) pinned per
+ * connection. A fresh server instance is built per connection via the
+ * factory, matching the stateless-core model.
+ */
 export async function startMcpServer(): Promise<void> {
-  const server = buildServer();
-  const transport = new StdioServerTransport();
-  diag(`vibe-pilot MCP server v${VERSION} starting on stdio`);
-  await server.connect(transport);
+  diag(`vibe-pilot MCP server v${VERSION} starting on stdio (dual-era: 2026-07-28 + legacy initialize)`);
+  serveStdio(() => buildServer(), {
+    onerror: (error) => diag(`stdio error: ${error.message}`),
+  });
   diag('ready');
 }
